@@ -56,6 +56,25 @@ BeanNameUrlHandlerMapping表示url为/hello，则去寻找配置中名字为"/he
 
 让Spring Ioc管理相应的处理器。也可通过注解来实现。
 
+##上下文Context
+JavaEE规定，servlet容器在启动时，应该初始化一个ServletContext作为公共环境容器存放公共信息。
+
+在Spring MVC中，web.xml除了定义初始的DispatchServlet外，还需要定义context-param和listener。
+
+作为一个web项目启动，首先Tomcat容器会读取web.xml配置文件，创建ServletContext,并把context-param转化为键值对，交给它；然后容器创建listen对应的类对象，作为监听器；而在监听器必须实现ServletContextListener接口，在contextInitialized(ServletContextEvent event)方法中可以获取context-param来执行一些初始化的操作。具体的操作有初始化WebApplicationContext上下文环境，加载context-param指定配置文件到IOC容器中。WebApplicationContext就是整个工程的IOC容器，它会被存放在ServletContext中（以键值对的形式）。以上的都是在servlet被创建之前。
+
+之后便是servlet的启动了，每个servlet都会有自己的applicationcontext，同样存储在ServletContext中，并且设置器父上下文是WebApplicationContext。
+
+两个applicationcontext是什么关系呢？
+
+由ContextLoaderListener创建的WebApplicationContext是整个Web应用程序需要的共享组件，比如DAO，数据库的ConnectionFactory，而每个Servlet的ApplicationContext则是拥有该Servlet相关的组件，如Controller，ViewResovler等。作用范围不同。因此，在ApplicationContext.xml文件中，应该排除掉controller。
+
+```
+<context:component-scan base-package="com.linkage.edumanage">
+      <context:exclude-filter expression="org.springframework.stereotype.Controller"    type="annotation" /> 
+ </context:component-scan>
+```
+
 ## DispatchServlet
 
 在web.xml配置，保证它是整个程序的入口。它默认使用WebApplicationContext作为上下文，默认的上下文配置文件是“/WEB-INF/[servlet名字]-servlet.xml”，也可通过指定contextConfigLocation来指定配置文件的位置和名字
